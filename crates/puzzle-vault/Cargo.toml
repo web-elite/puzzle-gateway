@@ -1,0 +1,18 @@
+[package]
+name = "puzzle-vault"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Credential encryption and API key material for Puzzle Gateway."
+
+[dependencies]
+aes-gcm = "0.10"
+base64.workspace = true
+rand.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+zeroize.workspace = true
+puzzle-core.workspace = true
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }

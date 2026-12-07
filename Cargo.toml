@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/puzzle-core",
+  "crates/puzzle-vault",
+  "crates/puzzle-storage",
+  "crates/puzzle-providers",
+  "crates/puzzle-router",
+  "crates/puzzle-gateway-api",
+  "crates/puzzle-server",
+]
+# The Tauri desktop shell and the Android companion live outside the default
+# workspace members so that `cargo build` for the server/core never needs
+# Tauri's platform toolchain (WebView2 / Android NDK).
+exclude = ["apps/desktop", "apps/mobile", "frontend", "browser-worker"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.79"
+publish = false
+
+[workspace.dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "tokio", "query", "macros"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+futures = "0.3"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "postgres", "macros", "migrate"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync", "net", "io-util"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "cors", "limit", "request-id", "fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+zeroize = { version = "1", features = ["derive"] }
+
+# internal crates
+puzzle-core = { path = "crates/puzzle-core" }
+puzzle-vault = { path = "crates/puzzle-vault" }
+puzzle-storage = { path = "crates/puzzle-storage" }
+puzzle-providers = { path = "crates/puzzle-providers" }
+puzzle-router = { path = "crates/puzzle-router" }
+puzzle-gateway-api = { path = "crates/puzzle-gateway-api" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

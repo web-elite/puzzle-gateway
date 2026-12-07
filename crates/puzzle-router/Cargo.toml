@@ -1,0 +1,10 @@
+[package]
+name = "puzzle-router"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Model and account routing engine for Puzzle Gateway."
+
+[dependencies]
+puzzle-core.workspace = true

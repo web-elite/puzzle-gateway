@@ -1,0 +1,31 @@
+# Rust build output
+/target/
+**/*.rs.bk
+.freebuff/
+
+# Runtime state: database, generated master key, logs
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Dashboard
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+
+# Local environment (never commit secrets)
+.env
+.env.local
+.dev.vars
+
+# Desktop / mobile shells (not built in this phase)
+/apps/desktop/target/
+/apps/mobile/target/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

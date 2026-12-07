@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.os }} checks
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: oven-sh/setup-bun@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Test Rust workspace
+        run: cargo test --workspace --locked
+      - name: Lint Rust workspace
+        if: runner.os == 'Linux'
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Build release server
+        run: cargo build --release --locked -p puzzle-server
+      - name: Install dashboard dependencies
+        run: bun install --frozen-lockfile
+        working-directory: frontend
+      - name: Build dashboard
+        run: bun run build
+        working-directory: frontend
+
+  postgres:
+    name: PostgreSQL integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: puzzle
+          POSTGRES_PASSWORD: puzzle
+          POSTGRES_DB: puzzle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U puzzle -d puzzle_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test PostgreSQL repository
+        run: cargo test -p puzzle-storage --test postgres_integration --locked
+        env:
+          PUZZLE_TEST_POSTGRES_URL: postgres://puzzle:puzzle@localhost:5432/puzzle_test

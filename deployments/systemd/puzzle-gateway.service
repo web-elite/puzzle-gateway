@@ -1,0 +1,47 @@
+# /etc/systemd/system/puzzle-gateway.service
+#
+# Assumes:
+#   /usr/local/bin/puzzle-server            the release binary
+#   /usr/share/puzzle-gateway/web           the built dashboard (frontend/dist)
+#   /var/lib/puzzle-gateway                 database + master key
+#   /etc/puzzle-gateway/puzzle-gateway.env  environment (mode 0600, owned by root)
+#
+# Create the service user first:
+#   useradd --system --home /var/lib/puzzle-gateway --shell /usr/sbin/nologin puzzle
+
+[Unit]
+Description=Puzzle Gateway (AI gateway)
+Documentation=file:///usr/share/doc/puzzle-gateway/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=puzzle
+Group=puzzle
+WorkingDirectory=/var/lib/puzzle-gateway
+EnvironmentFile=/etc/puzzle-gateway/puzzle-gateway.env
+Environment=PUZZLE_DATA_DIR=/var/lib/puzzle-gateway
+Environment=PUZZLE_WEB_DIR=/usr/share/puzzle-gateway/web
+ExecStart=/usr/local/bin/puzzle-server
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+
+# Hardening: the process only needs its data directory and the loopback socket.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadWritePaths=/var/lib/puzzle-gateway
+
+[Install]
+WantedBy=multi-user.target

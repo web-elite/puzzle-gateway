@@ -1,0 +1,35 @@
+# Run from the repository root:
+#   PUZZLE_MASTER_KEY="$(head -c 32 /dev/urandom | base64)" \
+#     docker compose -f deployments/docker/docker-compose.yml up --build
+#
+# The port is published on 127.0.0.1 only. Put a TLS reverse proxy in front of it
+# if the dashboard must be reachable from another machine.
+
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deployments/docker/Dockerfile
+    image: puzzle-gateway:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9494:9494"
+    environment:
+      # Required: forces an explicit key instead of silently generating one
+      # inside a container volume.
+      PUZZLE_MASTER_KEY: ${PUZZLE_MASTER_KEY:?set PUZZLE_MASTER_KEY to a base64 32-byte key}
+      PUZZLE_DATA_DIR: /data
+      PUZZLE_WEB_DIR: /app/web
+      PUZZLE_BIND: 0.0.0.0:9494
+      PUZZLE_ROUTING_POLICY: priority
+      RUST_LOG: info
+    volumes:
+      - puzzle-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9494/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  puzzle-data:
