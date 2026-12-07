@@ -655,8 +655,10 @@ impl Repository for PostgresRepository {
     }
     async fn usage_series(&self, user_id: &str, days: i64) -> Result<Vec<UsageAggregate>> {
         let since = Utc::now() - ChronoDuration::days(days.clamp(1, 365));
-        let rows=sqlx::query("SELECT day,provider_id,account_id,model_id,SUM(requests) requests,SUM(failures) failures,
-            SUM(prompt_tokens) prompt_tokens,SUM(completion_tokens) completion_tokens FROM usage_daily
+        let rows=sqlx::query("SELECT day,provider_id,account_id,model_id,
+            CAST(SUM(requests) AS BIGINT) requests,CAST(SUM(failures) AS BIGINT) failures,
+            CAST(SUM(prompt_tokens) AS BIGINT) prompt_tokens,
+            CAST(SUM(completion_tokens) AS BIGINT) completion_tokens FROM usage_daily
             WHERE user_id=$1 AND day>= $2 GROUP BY day,provider_id,account_id,model_id ORDER BY day ASC")
             .bind(user_id).bind(since.format("%Y-%m-%d").to_string()).fetch_all(&self.pool).await.map_err(db_err)?;
         let empty_to_none = |value: Option<String>| value.filter(|v| !v.is_empty());
@@ -719,8 +721,8 @@ impl Repository for PostgresRepository {
         .await
         .map_err(db_err)?;
         let failures=sqlx::query_scalar::<_,i64>("SELECT COUNT(*) FROM request_logs WHERE user_id=$1 AND status>=400 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
-        let prompt=sqlx::query_scalar::<_,i64>("SELECT COALESCE(SUM(prompt_tokens),0) FROM request_logs WHERE user_id=$1 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
-        let completion=sqlx::query_scalar::<_,i64>("SELECT COALESCE(SUM(completion_tokens),0) FROM request_logs WHERE user_id=$1 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
+        let prompt=sqlx::query_scalar::<_,i64>("SELECT CAST(COALESCE(SUM(prompt_tokens),0) AS BIGINT) FROM request_logs WHERE user_id=$1 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
+        let completion=sqlx::query_scalar::<_,i64>("SELECT CAST(COALESCE(SUM(completion_tokens),0) AS BIGINT) FROM request_logs WHERE user_id=$1 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
         let latency=sqlx::query_scalar::<_,f64>("SELECT CAST(COALESCE(AVG(duration_ms),0) AS DOUBLE PRECISION) FROM request_logs WHERE user_id=$1 AND created_at>= $2").bind(user_id).bind(&cutoff).fetch_one(&self.pool).await.map_err(db_err)?;
         let error_rows=sqlx::query("SELECT * FROM request_logs WHERE user_id=$1 AND status>=400 ORDER BY created_at DESC LIMIT 5").bind(user_id).fetch_all(&self.pool).await.map_err(db_err)?;
         Ok(OverviewStats {
